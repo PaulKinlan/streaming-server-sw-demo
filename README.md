@@ -1,41 +1,34 @@
-Feeddeck 💯
-=========================
+# Feeddeck (Streaming Server & Service Worker Demo)
 
-Inspired by River of news, but HTTPs only and a PWA.
+A streaming feed reader PWA that shares templates, routing, and feed rendering logic between a Node.js Express server and a browser Service Worker using WhatWG Streams.
 
-Attempt to create a PWA that is a news reader that renders on the server and on the client using all the same templating and logic. 
+## Requirements
 
+- Node.js `>=20.0.0` (uses native `fetch`, `Request`/`Response`, `TextEncoder`/`TextDecoder`, and WhatWG `ReadableStream`/`WritableStream`)
 
-Progress
---------
+## Setup & Usage
 
-* Client logic in SW is now shared with the Server logic [done]
-* Templating is done via streaming templates [done]
-* Use WhatWG streams in node. [done]
-* Need to clean up a lot. [errrr.....]
-* Configuration file should really be an OPML file. [todo]
-* Cache fetched data on the client and server [done]
-* To render the client it still needs JS turned on. Investigate server 
-  load of RSS feeds.
-  * This is done in the SW, will use on Server soon.
+```bash
+# Install dependencies
+npm ci
 
+# Start the server (defaults to http://127.0.0.1:8080)
+npm start
 
-Thoughts
---------
+# Run automated tests (SSR streaming, /proxy SSRF/XSS checks, router, SW VM execution)
+npm test
 
-If possible the server logic and the client logic should be near exactly the same.
+# Run syntax check
+npm run check
+```
 
-Ideally configured via a OPML file that defines the columns, that links to other OPML files that contain the feeds that should be aggregrated in this.
+Open `http://127.0.0.1:8080/` in a modern browser. On first visit, Express streams the HTML shell (`head.html` + `body.html` + `foot.html`), the client fetches configured RSS/Atom feeds via `/proxy`, and the Service Worker caches templates and feed responses so subsequent visits render streamed cached items directly from the Service Worker.
 
-Thoughts: 
+## Architecture
 
-* The UI should render the structure without JS. Ideally after this has been
-  rendered, I can stream in the first batch of aggreagated and merged feeds.  
-* The UI should then take over and update the feeds in the client as much as 
-  possible.
-* On reload, the server should not be hit at all, save for any updates to the
-  OPML file. In an ideal world, the SW would be doing the work.
-  
-  
-Technical hitches:
-  We are going to have to proxy the RSS feed requests.
+- `server.js` — Express 5 server exporting `createApp()` and streaming `/` and `/proxy`.
+- `public/sw.js` — Service Worker pre-caching templates and intercepting `/` and `/proxy`.
+- `public/scripts/platform/` — Shared `ConcatStream` / `streamToString` (`common.js`), Node stream bridges (`node.js`), and Service Worker Cache API adapters (`web.js`).
+- `public/scripts/routes/` — Isomorphic `root` and `proxy` handlers shared between Express and the Service Worker.
+- `public/scripts/DOMParser.js` — Service Worker XML `DOMParser` bundle built from `@xmldom/xmldom`.
+- `public/assets/templates/` — Streaming `doT` templates (`head.html`, `body.html`, `foot.html`, `item.html`).

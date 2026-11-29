@@ -1,14 +1,15 @@
 <body>
-  <h1>
-    A Feed Reader
-  </h1>
-  <main>
+  <a href="#content" class="skip-link visually-hidden">Skip to feeds</a>
+  <header class="app-header">
+    <h1>A Feed Reader</h1>
+    <p id="feed-status" class="feed-summary" role="status" aria-live="polite">Loading columns…</p>
+  </header>
+  <main id="content" tabindex="-1">
     $$
       for(let column of it.columns) {
-        yield P(column[1].then(() => '<section><h1><a href="' + column[0].href + '">' + column[0].name + '</a></h1><div data-url="'+ column[0].feedUrl +'">'));
-        yield P(column[1].then(items => (items != undefined) ? items.map(item => '<div class="item" data-bind_id="guid" id="'+ item.guid +'"><h3><span data-bind_inner-text="title">'+ item.title +'</span> (<a data-bind_href="link" href="'+ item.link +'">#</a>)</h3><div data-bind_inner-text="pubDate">'+ item.pubDate +'</div></div>').join('') : ''));
+        yield P(column[1].then(() => '<section><h2><a href="' + column[0].href + '">' + column[0].name + '</a></h2><div data-url="' + column[0].feedUrl + '">'));
+        yield P(column[1].then(items => (items != undefined) ? items.map(item => '<article class="item" data-bind_id="guid"' + (item.guid ? ' id="' + item.guid + '"' : '') + '><h3><a data-bind_href="link" data-bind_inner-text="title" href="' + item.link + '">' + item.title + '</a></h3><div data-bind_inner-text="pubDate">' + item.pubDate + '</div></article>').join('') : ''));
         yield P('</div></section>');
       }
     $$
   </main>
-</body>

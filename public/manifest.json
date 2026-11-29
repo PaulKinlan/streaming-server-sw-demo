@@ -1,16 +1,16 @@
 {
   "short_name": "Feeddeck",
   "name": "Feeddeck",
-  "theme_color": "#fff",
-  "background_color": "#fff",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
   "icons": [
     {
-      "src": "https://cdn.glitch.com/d7915b95-ca73-4f83-b935-551cba915e01%2Fpwa-512.png?1495987074284",
+      "src": "/assets/icon-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "https://cdn.glitch.com/d7915b95-ca73-4f83-b935-551cba915e01%2Fpwa-512.png?1495987074284",
+      "src": "/assets/icon-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }

@@ -1,22 +1,24 @@
 {
   "name": "feeddeck",
-  "version": "0.0.1",
+  "version": "1.0.0",
+  "description": "Streaming SSR + Service Worker feed reader sharing templates and routes across Node and Web",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "check": "node --check server.js public/sw.js public/scripts/router.js public/scripts/platform/common.js public/scripts/platform/node.js public/scripts/platform/web.js public/scripts/routes/index.js public/scripts/routes/root.js public/scripts/routes/proxy.js"
   },
   "dependencies": {
-    "express": "^4.15.2",
-    "node-fetch": "*",
-    "text-encoding": "*",
-    "xmldom-alpha": "*"
+    "@xmldom/xmldom": "^0.9.7",
+    "express": "^5.1.0"
   },
   "engines": {
-    "node": "6.9.x"
+    "node": ">=20.0.0"
   },
   "license": "Apache-2.0",
   "keywords": [
     "node",
-    "glitch",
+    "streams",
+    "service-worker",
     "express"
   ]
 }

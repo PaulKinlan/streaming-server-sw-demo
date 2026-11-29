@@ -1,78 +1,87 @@
 const doT = require('../dot.js');
-const fs = require('fs');
-const fetch = require('node-fetch');
-const Response = fetch.Response;
-const TextDecoder = require('text-encoding').TextDecoder;
-const Readable = require('stream').Readable;
-
-const ReadableStream = require('../../../private/streams/readable-stream.js').ReadableStream;
-const WritableStream = require('../../../private/streams/writable-stream.js').WritableStream;
-const TransformStream = require('../../../private/streams/transform-stream.js').TransformStream;
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const { Readable } = require('node:stream');
 
 /*
-  This file is basically me futzing about with Streams between Node and WhatWG
+  Node >=20 stream and template adapters using native WhatWG Streams & TextDecoder.
 */
 function streamToString(stream) {
   const reader = stream.getReader();
-  let buffer = new Uint8Array();
-  let resolve;
-  let reject; 
-
-  const promise = new Promise((res, rej) => {
-    resolve=res;
-    reject=rej;
-  });
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let totalLength = 0;
 
   function pull() {
-    return reader.read().then(({value, done}) => {
-      if(done) {          
-        const decoder = new TextDecoder();
-        return resolve(decoder.decode(buffer));
+    return reader.read().then(({ value, done }) => {
+      if (done) {
+        const merged = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return new TextDecoder().decode(merged);
       }
 
-      let newBuffer = new Uint8Array(buffer.length + value.length);
-      newBuffer.set(buffer);
-      newBuffer.set(value, buffer.length);
-      buffer = newBuffer;
-
+      const bytes = typeof value === 'string'
+        ? encoder.encode(value)
+        : new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      chunks.push(bytes);
+      totalLength += bytes.byteLength;
       return pull();
-    }, e => reject(e));
+    });
   }
 
-  pull();
-
-  return promise;
+  return pull();
 }
 
 const sendStream = (stream, last, res) => {
   stream.on('data', (data) => {
     res.write(data);
   });
-  
-  return new Promise((resolve, reject)=> {
+
+  return new Promise((resolve, reject) => {
     stream.on('end', () => {
-      if(last) { res.end(); }
+      if (last) {
+        res.end();
+      }
       resolve();
     });
-    
-    stream.on('error', () => {
+
+    stream.on('error', (err) => {
       res.end();
-      reject();
-    })
+      reject(err);
+    });
   });
 };
 
 const nodeReadStreamToWhatWGReadableStream = (stream) => {
-    
+  let settled = false;
+
   return new ReadableStream({
     start(controller) {
-      stream.on('data', data => {
-        controller.enqueue(data)
+      stream.on('data', (data) => {
+        if (!settled) {
+          controller.enqueue(data);
+        }
       });
-      stream.on('error', (error) => controller.abort(error))
+      stream.on('error', (error) => {
+        if (!settled) {
+          settled = true;
+          controller.error(error);
+        }
+      });
       stream.on('end', () => {
-        controller.close();
-      })
+        if (!settled) {
+          settled = true;
+          controller.close();
+        }
+      });
+    },
+    cancel() {
+      settled = true;
+      stream.destroy();
     }
   });
 };
@@ -80,49 +89,79 @@ const nodeReadStreamToWhatWGReadableStream = (stream) => {
 class FromWhatWGReadableStream extends Readable {
   constructor(options, whatwgStream) {
     super(options);
-    const streamReader = whatwgStream.getReader();
-    const outStream = this;
-    
-    function pump() {
-      return streamReader.read().then(({ value, done }) => {
-        if (done) {
-          outStream.push(null);
-          return;
+    this._reader = whatwgStream.getReader();
+    this._reading = false;
+  }
+
+  _read() {
+    if (this._reading) return;
+    this._reading = true;
+
+    const pump = async () => {
+      try {
+        while (true) {
+          const { value, done } = await this._reader.read();
+          if (done) {
+            this.push(null);
+            return;
+          }
+          const chunk = typeof value === 'string'
+            ? Buffer.from(value, 'utf8')
+            : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+          if (!this.push(chunk)) {
+            this._reading = false;
+            return;
+          }
         }
-      
-        outStream.push(value.toString());
-        return pump();
-      });
-    }
-    
+      } catch (err) {
+        this._reading = false;
+        this.destroy(err);
+      }
+    };
+
     pump();
   }
-  
-  _read(size) {
-    
+
+  _destroy(err, callback) {
+    this._reader.cancel(err).catch(() => {}).finally(() => callback(err));
   }
 }
 
-const loadTemplate = (path) => {
-  return Promise.resolve(nodeReadStreamToWhatWGReadableStream(fs.createReadStream(path)));
+const loadTemplate = (templatePath) => {
+  return Promise.resolve(nodeReadStreamToWhatWGReadableStream(fs.createReadStream(templatePath)));
 };
 
-const loadData = (path) => {
-  return Promise.resolve(new Response(fs.createReadStream(path)));
+const loadData = async (dataPath) => {
+  const bytes = await fsp.readFile(dataPath);
+  return new Response(bytes, {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+  });
 };
 
-function compileTemplate(path) {
-  return loadTemplate(path)
-    .then(stream => streamToString(stream))
-    .then(template => {
-      const f = doT.compile(template, {node: true, evaluate: /\$\$(([^\$]+|\\.)+)\$\$/g});
+function compileTemplate(templatePath) {
+  return loadTemplate(templatePath)
+    .then((stream) => streamToString(stream))
+    .then((template) => {
+      const f = doT.compile(template, { node: true, evaluate: /\$\$(([^\$]+|\\.)+)\$\$/g });
       return (data) => nodeReadStreamToWhatWGReadableStream(f(data));
     });
 }
 
 const responseToExpressStream = (expressResponse, fetchResponseStream) => {
+  if (!fetchResponseStream) {
+    expressResponse.end();
+    return;
+  }
+
   const stream = new FromWhatWGReadableStream({}, fetchResponseStream);
-  stream.pipe(expressResponse, {end:true});
+  stream.on('error', () => {
+    if (!expressResponse.headersSent) {
+      expressResponse.status(502);
+    }
+    expressResponse.end();
+  });
+  stream.pipe(expressResponse, { end: true });
 };
 
 module.exports = {
@@ -130,6 +169,7 @@ module.exports = {
   FromWhatWGReadableStream: FromWhatWGReadableStream,
   loadTemplate: loadTemplate,
   loadData: loadData,
+  nodeReadStreamToWhatWGReadableStream: nodeReadStreamToWhatWGReadableStream,
   responseToExpressStream: responseToExpressStream,
   streamToString: streamToString,
   sendStream: sendStream
