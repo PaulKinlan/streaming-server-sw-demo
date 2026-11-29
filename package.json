@@ -8,8 +8,8 @@
     "check": "node --check server.js public/sw.js public/scripts/router.js public/scripts/platform/common.js public/scripts/platform/node.js public/scripts/platform/web.js public/scripts/routes/index.js public/scripts/routes/root.js public/scripts/routes/proxy.js"
   },
   "dependencies": {
-    "@xmldom/xmldom": "^0.9.7",
-    "express": "^5.1.0"
+    "@xmldom/xmldom": "^0.9.12",
+    "express": "^5.3.0"
   },
   "engines": {
     "node": ">=20.0.0"
