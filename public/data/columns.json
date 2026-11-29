@@ -25,48 +25,33 @@
     "feedUrl": "https://jakearchibald.com/posts.rss"
   },
   {
-    "name": "Web Fundamentals",
-    "href": "https://developers.google.com/web/updates",
-    "feedUrl": "https://developers.google.com/web/updates/rss.xml"
+    "name": "Chrome Developers",
+    "href": "https://developer.chrome.com/blog/",
+    "feedUrl": "https://developer.chrome.com/static/blog/feed.xml"
   },
   {
-    "name": "Rob Dodson (Medium)",
-    "href": "https://medium.com/@robdodson",
-    "feedUrl": "https://medium.com/feed/@robdodson"
+    "name": "web.dev",
+    "href": "https://web.dev/blog/",
+    "feedUrl": "https://web.dev/static/blog/feed.xml"
   },
   {
-    "name": "Addy Osmani (Medium)",
-    "href": "https://medium.com/@addyosmani",
-    "feedUrl": "https://medium.com/feed/@addyosmani"
+    "name": "MDN Blog",
+    "href": "https://developer.mozilla.org/en-US/blog/",
+    "feedUrl": "https://developer.mozilla.org/en-US/blog/rss.xml"
   },
   {
-    "name": "Sam Thorogood (Medium)",
-    "href": "https://medium.com/@samthor",
-    "feedUrl": "https://medium.com/feed/@samthor"
+    "name": "Alex Russell",
+    "href": "https://infrequently.org/",
+    "feedUrl": "https://infrequently.org/feed/"
   },
   {
-    "name": "Andre Bandarra (Medium)",
-    "href": "https://medium.com/@andreban",
-    "feedUrl": "https://medium.com/feed/@andreban"
+    "name": "Addy Osmani",
+    "href": "https://addyosmani.com/",
+    "feedUrl": "https://addyosmani.com/rss.xml"
   },
   {
-    "name": "Mustafa Kurtuldu (Medium)",
-    "href": "https://medium.com/@mustafa_x",
-    "feedUrl": "https://medium.com/feed/@mustafa_x"
-  },
-  {
-    "name": "Dave Gash (Medium)",
-    "href": "https://medium.com/@davidagash",
-    "feedUrl": "https://medium.com/feed/@davidagash"
-  },
-  {
-    "name": "Matt Gaunt (Medium)",
-    "href": "https://medium.com/@gauntface",
-    "feedUrl": "https://medium.com/feed/@gauntface"
-  },
-  {
-    "name": "Alex Russell (Medium)",
-    "href": "https://medium.com/@slightlylate",
-    "feedUrl": "https://medium.com/feed/@slightlylate"
+    "name": "Rob Dodson",
+    "href": "https://robdodson.me/",
+    "feedUrl": "https://robdodson.me/feed.xml"
   }
 ]

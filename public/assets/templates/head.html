@@ -1,92 +1,192 @@
 <!DOCTYPE html>
-<html lang=en>
+<html lang="en">
   <head>
+    <meta charset="utf-8" />
     <title>Feed Deck</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#fff">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/assets/icon-192.png" type="image/png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#ffffff" />
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js').then(function(registration) {
-            // Registration was successful
-            console.log('ServiceWorker registration successful with scope: ', registration.scope)
-          }, function(err) {
-            // registration failed :(
-            console.log('ServiceWorker registration failed: ', err)
-          })
-        })
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.warn('ServiceWorker registration failed:', err);
+          });
+        });
       }
     </script>
-   <style>
-      
-      body > h1 {
-        font-family: 'Noto Sans', sans-serif;
-        color: #333333;
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg-page: light-dark(#f4f6fa, #0f141c);
+        --bg-card: light-dark(#ffffff, #171e29);
+        --text-main: light-dark(#141b29, #f1f5f9);
+        --text-muted: light-dark(#475569, #cbd5e1);
+        --border-subtle: light-dark(#cbd5e1, #334155);
+        --accent: light-dark(#1d4ed8, #60a5fa);
       }
-      
+
+      body {
+        margin: 0;
+        padding: 1rem;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.5;
+        color: var(--text-main);
+        background-color: var(--bg-page);
+      }
+
+      .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+      }
+
+      .skip-link:focus-visible {
+        position: fixed;
+        inset-block-start: 0.75rem;
+        inset-inline-start: 0.75rem;
+        z-index: 100;
+        padding: 0.5rem 0.9rem;
+        background-color: var(--accent);
+        color: #ffffff;
+        border-radius: 0.375rem;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .app-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        margin-block-end: 1rem;
+      }
+
+      .app-header h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+        text-wrap: balance;
+      }
+
+      .feed-summary {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
       main {
         display: flex;
-        overflow: auto;
-        max-width: 100%;
-        max-height: calc(100vh - 100px);
+        align-items: flex-start;
+        gap: 0.75rem;
+        overflow-x: auto;
+        max-inline-size: 100%;
+        block-size: calc(100dvh - 6.5rem);
+        padding-block-end: 0.5rem;
       }
-      
+
       main section {
-        min-width: 240px;
-        max-width: 240px;
-        margin: 0 5px 0 5px;
-        background: #fff;
-        box-shadow: 0 0 0 1px rgba(0,0,0,0.01), 0 1px 2px rgba(0,0,0,0.07), 0 5px 15px rgba(0,0,0,0.03);
-        border-radius: 8px;
-        height: 100%;
+        flex: 0 0 17.5rem;
+        max-block-size: 100%;
+        overflow-y: auto;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
       }
-      
-      @media screen and (max-width: 460px) {
-        main {
-          display: block;
-          overflow: initial;
-        }
-        
-        main section {
-          min-width: 100%;
-          max-width: 100%;
-        }
-        
-        main section div[data-url] {
-          margin: initial; 
-        }
-      }
-      
-      main section h1 {
-        font-family: sans-serif;
-        font-weight: 300;
+
+      main section h2 {
+        margin: 0;
+        padding: 0.75rem;
+        font-size: 1.05rem;
+        font-weight: 600;
         text-align: center;
+        border-block-end: 1px solid var(--border-subtle);
+        text-wrap: balance;
       }
-      
-      main section h1 a {
-        color: #333333;
+
+      main section h2 a {
+        color: var(--text-main);
+        text-decoration: none;
       }
-      
+
+      main section h2 a:hover {
+        text-decoration: underline;
+      }
+
       main section div[data-url] {
-        /* Container */
-        font-size: 0.8em;
-        margin: 0 5px;
+        font-size: 0.875rem;
+        padding: 0.25rem 0.625rem;
       }
-      
-      main section div.item {
-        padding: 5px;
-        border-top: solid 1px #dedede;
+
+      main section article.item {
+        padding-block: 0.625rem;
+        border-block-start: 1px solid var(--border-subtle);
+        overflow-wrap: break-word;
       }
-      
-      main section div.item h3 {
-        margin: 0 0 0.8em 0;
-        font-family: sans-serif;
-        font-weight: 300;
+
+      main section article.item:first-child {
+        border-block-start: 0;
       }
-      
+
+      main section article.item h3 {
+        margin: 0 0 0.35rem 0;
+        font-size: 0.92rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+
+      main section article.item h3 a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      main section article.item h3 a:hover {
+        text-decoration: underline;
+      }
+
       div[data-bind_inner-text="pubDate"] {
-        font-style: italic;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .feed-status {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-block: 0.5rem;
+      }
+
+      :where(a, main):focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      @media screen and (max-width: 480px) {
+        main {
+          display: grid;
+          block-size: auto;
+          overflow: visible;
+        }
+
+        main section {
+          flex: initial;
+          max-block-size: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        main section,
+        main section h2,
+        main section article.item {
+          border-color: CanvasText;
+        }
       }
     </style>
   </head>

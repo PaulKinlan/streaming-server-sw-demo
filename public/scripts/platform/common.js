@@ -1,80 +1,86 @@
 if (typeof module !== 'undefined' && module.exports) {
   var doT = require('../dot.js');
-  let node = require('./node.js');
-  var loadTemplate = node.loadTemplate;
-  var streamToString = node.streamToString;
-  var compileTemplate = node.compileTemplate;
-  var ReadableStream = require('../../../private/streams/readable-stream.js').ReadableStream;
-  var WritableStream = require('../../../private/streams/writable-stream.js').WritableStream;
-  var TransformStream = require('../../../private/streams/transform-stream.js').TransformStream;
+  var nodePlatform = require('./node.js');
+  var loadTemplate = nodePlatform.loadTemplate;
+  var compileTemplate = nodePlatform.compileTemplate;
 }
 
-let templates = {};
+var templates = {};
 
 function getCompiledTemplate(template) {
-  if(template in templates) return Promise.resolve(templates[template]);
-  return compileTemplate(template).then(templateFunction => templates[template] = templateFunction);
+  if (template in templates) {
+    return templates[template];
+  }
+  const compiledPromise = compileTemplate(template).catch((err) => {
+    delete templates[template];
+    throw err;
+  });
+  templates[template] = compiledPromise;
+  return compiledPromise;
 }
 
 function streamToString(stream) {
   const reader = stream.getReader();
-  let buffer = new Uint8Array();
-  let resolve;
-  let reject; 
-
-  const promise = new Promise((res, rej) => {
-    resolve=res;
-    reject=rej;
-  });
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let totalLength = 0;
 
   function pull() {
-    return reader.read().then(({value, done}) => {
-      if(done) {          
-        const decoder = new TextDecoder();
-        return resolve(decoder.decode(buffer));
+    return reader.read().then(({ value, done }) => {
+      if (done) {
+        const merged = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return new TextDecoder().decode(merged);
       }
 
-      let newBuffer = new Uint8Array(buffer.length + value.length);
-      newBuffer.set(buffer);
-      newBuffer.set(value, buffer.length);
-      buffer = newBuffer;
-
+      const bytes = typeof value === 'string'
+        ? encoder.encode(value)
+        : new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      chunks.push(bytes);
+      totalLength += bytes.byteLength;
       return pull();
-    }, e => reject(e));
+    });
   }
 
-  pull();
-
-  return promise;
+  return pull();
 }
 
 var ConcatStream = function() {
   let readableController;
-  this.readable = new ReadableStream({
-    start(controller) {
-      readableController = controller;
-    },
-    abort(reason) {
-      this.writable.abort(reason);
-    }
-  });
-  this.writable = new WritableStream({
-    write(chunks) {
-      readableController.enqueue(chunks);
+  const writable = new WritableStream({
+    write(chunk) {
+      readableController.enqueue(chunk);
     },
     close() {
       readableController.close();
     },
     abort(reason) {
-      readableController.error(new Error(reason));
+      readableController.error(
+        reason instanceof Error ? reason : new Error(String(reason))
+      );
     }
-  })
+  });
+
+  this.writable = writable;
+  this.readable = new ReadableStream({
+    start(controller) {
+      readableController = controller;
+    },
+    abort(reason) {
+      return writable.abort(reason);
+    }
+  });
 };
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ConcatStream: ConcatStream,
     getCompiledTemplate: getCompiledTemplate,
-    compileTemplate: compileTemplate
-  }
+    compileTemplate: compileTemplate,
+    streamToString: streamToString
+  };
 }

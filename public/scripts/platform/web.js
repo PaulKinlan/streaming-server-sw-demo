@@ -1,34 +1,48 @@
 /*
-  The web versions of loading the data.
+  The web (Service Worker) versions of loading templates and data.
 */
 
+var ASSET_CACHE_NAME = 'asset-cache';
+var DATA_CACHE_NAME = 'data';
+
 var loadTemplate = (path) => {
-  // Always return the cached asset, before hitting the network as a fallback
-  return caches.match(new Request(path))
-    .then(response => {
-      return response || fetch(new Request(path))
-    })
-    .then(response => response.body);
+  return caches.open(ASSET_CACHE_NAME).then((cache) => {
+    return cache.match(path).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse.body;
+      }
+      return fetch(path).then((networkResponse) => {
+        if (!networkResponse.ok) {
+          throw new Error(`Failed to load template ${path}: HTTP ${networkResponse.status}`);
+        }
+        return cache.put(path, networkResponse.clone()).then(() => networkResponse.body);
+      });
+    });
+  });
 };
 
 var loadData = (path) => {
-  const request = new Request(path);
-   // Always return the cached asset, before hitting the network as a fallback
-  return caches.open('data').then((cache) => {
-    return cache.match(request.clone()).then(response => {
-      const networkResource = fetch(path).then((networkResponse) => {
-        cache.put(path, networkResponse.clone());
+  return caches.open(DATA_CACHE_NAME).then((cache) => {
+    return cache.match(path).then((cachedResponse) => {
+      const networkFetch = fetch(path).then((networkResponse) => {
+        if (networkResponse.ok) {
+          return cache.put(path, networkResponse.clone()).then(() => networkResponse);
+        }
         return networkResponse;
-      })
-      .catch(error => {});
-      
-      return response || networkResource;
-    })    
-  })
-}
+      });
+
+      if (cachedResponse) {
+        networkFetch.catch(() => {});
+        return cachedResponse;
+      }
+
+      return networkFetch;
+    });
+  });
+};
 
 function compileTemplate(path) {
   return loadTemplate(path)
-    .then(stream => streamToString(stream))
-    .then(template => doT.compile(template, {node: false, evaluate: /\$\$(([^\$]+|\\.)+)\$\$/g}));
+    .then((stream) => streamToString(stream))
+    .then((template) => doT.compile(template, { node: false, evaluate: /\$\$(([^\$]+|\\.)+)\$\$/g }));
 }
